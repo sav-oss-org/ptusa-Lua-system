@@ -26,7 +26,7 @@ function add_functionality( tbl_main, tbl_2 )
 end
 
 function add_functionality_for_group( src, ... )
-    for _, obj in ipairs( arg ) do
+    for _, obj in ipairs( { ... } ) do
         add_functionality( obj, src )
       end
 end
@@ -251,7 +251,7 @@ init_tech_objects = function()
         sub_group_idx = sub_group_idx or 0
         if devices ~= nil then
             for _, value in pairs( devices ) do
-                assert( loadstring( "dev = __"..value ) )( )
+                assert( ( loadstring or load )( "dev = __"..value ) )( )
                 if dev == nil then
                     print( "Error: unknown device '"..value.."' (__"..value..")." )
                     dev = DEVICE( -1 )
@@ -294,7 +294,7 @@ init_tech_objects = function()
             local group = 0
             for _, value in pairs( devices ) do
                 for _, value in pairs( value ) do
-                    assert( loadstring( "dev = __"..value ) )( )
+                    assert( ( loadstring or load )( "dev = __"..value ) )( )
                     if dev == nil then
                         print( "Error: unknown device '"..value.."' (__"..value..")." )
                         dev = DEVICE( -1 )
@@ -434,7 +434,7 @@ init_tech_objects = function()
             local group = 0
             for _, value in pairs( value.AI_AO ) do
                 for _, value in pairs( value ) do
-                    assert( loadstring( "dev = __"..value ) )( )
+                    assert( ( loadstring or load )( "dev = __"..value ) )( )
                     if dev == nil then
                         print( "Error: unknown device '"..value..
                             "' (__"..value..")." )

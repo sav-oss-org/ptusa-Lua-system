@@ -16,7 +16,7 @@ system.init_devices_properties = function( self )
                 for field, value in pairs( descr.prop ) do
                     if field == "MT" then
                         if value ~= '' then
-                            assert( loadstring( "dev = __"..value ) )( )
+                            assert( ( loadstring or load )( "dev = __"..value ) )( )
                             if not dev then
                                 error( "init_devices_properties() - unknown device '"..value.."'." )
                             end
