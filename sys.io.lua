@@ -574,13 +574,19 @@ system =
         local nodes_count = #nodes
         G_IO_MANAGER():init( nodes_count )
 
+        local io_nodes = {}
         for i = 1, nodes_count do
+            local node_name = nodes[ i ].name
+            if not node_name then
+                error( "create_io() - node without name, index "..( i - 1 ).."!" )
+            end
+
             local node_info = get_modules_info( nodes[ i ].modules )
 
             local io_node = G_IO_MANAGER():add_node( i - 1,
                 nodes[ i ].ntype, nodes[ i ].n,
                 nodes[ i ].IP,
-                nodes[ i ].name or 'Axxx',
+                node_name,
                 node_info.DO_count, node_info.DI_count,
                 node_info.AO_count, node_info.AO_size,
                 node_info.AI_count, node_info.AI_size )
@@ -595,19 +601,36 @@ system =
                     node_info.AI[ j ][ 1 ], node_info.AI[ j ][ 2 ] )
             end
 
-            -- Добавляем устройство - сетевой узел ввода/вывода.
             if io_node then
-                local node_name = nodes[ i ].name or 'Axxx'
-                G_DEVICE_MANAGER():add_io_device(
-                    device.DT_NODE, device.DST_NODE, node_name, "", "" )
-                local node_device = G_DEVICE_MANAGER():get_node( node_name )
-                node_device:set_io_node( io_node )
+                -- Формируем список сетевых узлов ввода/вывода. Далее
+                -- на его основе создадим соответствующие объекты.
+                io_nodes[ #io_nodes + 1 ] = { name = node_name,
+                    io_node = io_node }
+            end
+        end
 
-                -- Глобальные переменные на основе буквенно-цифрового описания
-                -- технологических устройств (клапана, насосы и т.д.) проекта для более
-                -- удобного использования (S1V52 вместо V("S1V52")).
-                _G[ node_name ] = node_device
-                _G[ "__"..node_name ] = node_device
+        -- Добавляем устройства - сетевые узлы ввода/вывода. Предварительно
+        -- массив сортируем в лексикографическом порядке:
+        -- "A1, A100, A200, A1000" --> "A1, A100, A1000, A200".
+        -- get_node ищет устройства двоичным поиском, поэтому имена
+        -- необходимо добавлять упорядоченными.
+        table.sort( io_nodes, function( a, b ) return a.name < b.name end )
+
+        nodes_count = #io_nodes
+        for i = 2, nodes_count do
+            if io_nodes[ i ].name == io_nodes[ i - 1 ].name then
+                error( "create_io() - duplicate node name '"..
+                    io_nodes[ i ].name.."'!" )
+            end
+        end
+
+        for i = 1, nodes_count do
+            local node = io_nodes[ i ]
+            G_DEVICE_MANAGER():add_io_device(
+                device.DT_NODE, device.DST_NODE, node.name, "", "" )
+            local node_device = G_DEVICE_MANAGER():get_node( node.name )
+            if node_device then
+                node_device:set_io_node( node.io_node )
             end
         end
     end,
